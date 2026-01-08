@@ -1,0 +1,75 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# Configuração da página
+st.set_page_config(page_title="Dashboard de Competências", layout="wide")
+
+# Título do Dashboard
+st.title("📊 Dashboard de Competências Transversais")
+st.markdown("Análise interativa de cursos, habilidades e bimestres.")
+
+# 1. Carregar os dados
+@st.cache_data
+def load_data():
+    # Substitua pelo caminho do seu arquivo CSV
+    df = pd.read_csv('seu_arquivo.csv')
+    df = df.ffill() # Preenche células mescladas
+    return df
+
+df = load_data()
+
+# 2. Sidebar - Filtros Interativos
+st.sidebar.header("Filtros")
+curso_selecionado = st.sidebar.multiselect(
+    "Selecione o(s) Curso(s):",
+    options=df["Cursos Técnicos"].unique(),
+    default=df["Cursos Técnicos"].unique()
+)
+
+bimestre_selecionado = st.sidebar.multiselect(
+    "Selecione o(s) Bimestre(s):",
+    options=df["Bimestre"].unique(),
+    default=df["Bimestre"].unique()
+)
+
+# Aplicar filtros
+df_filtered = df[
+    (df["Cursos Técnicos"].isin(curso_selecionado)) & 
+    (df["Bimestre"].isin(bimestre_selecionado))
+]
+
+# 3. Layout de Colunas (KPIs)
+col1, col2, col3 = st.columns(3)
+col1.metric("Total de Cursos", len(df_filtered["Cursos Técnicos"].unique()))
+col2.metric("Componentes Curriculares", len(df_filtered["Componentes Curriculares"].unique()))
+col3.metric("Competências Mapeadas", len(df_filtered["Competência Transversal"].unique()))
+
+st.divider()
+
+# 4. Gráficos Interativos
+col_left, col_right = st.columns(2)
+
+with col_left:
+    st.subheader("Distribuição por Competência")
+    fig_tree = px.treemap(
+        df_filtered, 
+        path=['Competência Transversal', 'Componentes Curriculares'],
+        color='Bimestre',
+        color_continuous_scale='RdBu'
+    )
+    st.plotly_chart(fig_tree, use_container_width=True)
+
+with col_right:
+    st.subheader("Carga por Bimestre")
+    fig_hist = px.histogram(
+        df_filtered, 
+        x="Bimestre", 
+        color="Cursos Técnicos",
+        barmode="group"
+    )
+    st.plotly_chart(fig_hist, use_container_width=True)
+
+# 5. Tabela de Dados Detalhada
+st.subheader("🔍 Detalhes das Habilidades e Objetos")
+st.dataframe(df_filtered[['Competência Transversal', 'Componentes Curriculares', 'Objeto de Conhecimento (conteúdos dados em sala de aula)', 'Habilidades']], use_container_width=True)
